@@ -96,6 +96,31 @@ const resolveExecutablePath = (operatingSystemPlatform, processId, commandLine) 
 	return extractExecutablePath(commandLine);
 };
 
+const resolveArguments = (commandLine, executablePath, commandName) => {
+	if (!commandLine) {
+		return '';
+	}
+
+	const candidates = [
+		executablePath && `"${executablePath}"`,
+		executablePath,
+		commandName,
+		executablePath && path.basename(executablePath),
+	].filter(Boolean);
+
+	for (const candidate of candidates) {
+		if (commandLine === candidate) {
+			return '';
+		}
+
+		if (commandLine.startsWith(`${candidate} `)) {
+			return commandLine.slice(candidate.length).trimStart();
+		}
+	}
+
+	return '';
+};
+
 // Parse and validate numeric field with fallback
 const parseNumericField = (fieldValue, parserFunction = Number.parseInt, defaultValue = 0) => {
 	if (!fieldValue) {
@@ -139,6 +164,7 @@ const parseProcessFields = ({processId, parentProcessId, userId, cpuUsage, memor
 		memory: parsedMemoryUsagePercentage,
 		name: derivedProcessName,
 		path: resolvedExecutablePath,
+		args: resolveArguments(command, resolvedExecutablePath, commandName),
 		startTime: makeStartTime(startTimeString),
 		cmd: command || '',
 	};
